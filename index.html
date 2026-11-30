@@ -37,7 +37,7 @@ function doCopy(txt){function fb(){var a=document.createElement('textarea');a.va
 document.addEventListener('click',function(e){var c=e.target.closest&&e.target.closest('.cp');if(!c)return;e.stopPropagation();e.preventDefault();var d=document.createElement('textarea');d.innerHTML=c.getAttribute('data-t');doCopy(d.value);c.classList.add('ok');setTimeout(function(){c.classList.remove('ok')},700)},true);
 function prax(){var cats=['Alle'];PD.forEach(function(x){if(cats.indexOf(x.c)<0)cats.push(x.c)});
 app.innerHTML='<p class="muted">Alles fuer die Praxispruefung (Open Book). Eintrag antippen = Schritt-fuer-Schritt-Anleitung. Gruen «Skript» = steht so im Skript, grau «Extra» = zusaetzlich nuetzlich.</p><input class="srch" id="ps" placeholder="Suchen: z. B. firewall, gpedit, benutzer, ip, -Recurse ..." value="'+esc(pq).replace(/"/g,'&quot;')+'"><div class="chips">'+cats.map(function(c){return '<button class="chip'+(c==pcat?' on':'')+'" data-c="'+esc(c)+'">'+esc(c)+'</button>'}).join('')+'</div><div id="pl"></div>';
-var inp=document.getElementById('ps');inp.oninput=function(){pq=inp.value;plist()};
+var inp=document.getElementById('ps');inp.value=pq;inp.oninput=function(){pq=inp.value;plist();if(typeof sv=='function')sv()};
 app.querySelectorAll('.chip').forEach(function(b){b.onclick=function(){pcat=b.dataset.c;prax()}});plist()}
 function plist(){var w=pq.toLowerCase().split(/\s+/).filter(Boolean),h='',n=0;
 PD.forEach(function(x,i){if(pcat!='Alle'&&x.c!=pcat)return;var hay=(x.c+' '+x.t+' '+x.k+' '+x.d+' '+x.s.join(' ')).toLowerCase();if(!w.every(function(t){return hay.indexOf(t)>=0}))return;n++;
@@ -92,11 +92,33 @@ app.innerHTML=h;window.scrollTo(0,0);
 document.getElementById('nn').onclick=qSetup;var w=document.getElementById('ww');if(w)w.onclick=function(){var src=L.filter(function(q){return q.ans===null||!q.o[q.ans].r}).map(function(q){return q.s});QZ.list=shuffle(src).map(function(x){return{s:x,o:shuffle(x.a.map(function(a,k){return{t:a,r:k==x.c}})),ans:null}});QZ.i=0;QZ.end=0;qShow()}}
 var TC,ti2,sd2,known=0;
 function tcards(){TC=shuffle(TH.c);ti2=0;sd2=0;known=0;tShow()}
-function tShow(){var c=TC[ti2];if(!c){app.innerHTML='<div class="card" style="text-align:center"><h3 style="cursor:default">Stapel durch!</h3><p>Gewusst: '+known+' / '+TH.c.length+'</p><button class="btn pri" id="ag">Nochmals</button></div>';document.getElementById('ag').onclick=tcards;return}
+function tShow(){var c=TC[ti2];if(!c){app.innerHTML='<div class="card" style="text-align:center"><h3 style="cursor:default">Stapel durch!</h3><p>Gewusst: '+known+' / '+TH.c.length+'</p><button class="btn pri" id="ag">Nochmals</button></div>';document.getElementById('ag').onclick=function(){tcards(true)};return}
 app.innerHTML='<p class="muted">Karte '+(ti2+1)+' / '+TC.length+' · gewusst: '+known+'</p><div class="card flash fc2" id="f"><div>'+(sd2?'<div class="tag">Antwort</div>'+esc(c.a):'<div class="tag">Begriff</div><b style="font-size:22px">'+esc(c.f)+'</b><br><span class="muted">Antippen zum Umdrehen</span>')+'</div></div><div class="row"><button class="btn" id="no">✗ Nochmals</button><button class="btn pri" id="ye">✓ Gewusst</button><button class="btn" id="mx">Mischen</button></div>';
 document.getElementById('f').onclick=function(){sd2=1-sd2;tShow()};
 document.getElementById('ye').onclick=function(){known++;ti2++;sd2=0;tShow()};
 document.getElementById('no').onclick=function(){TC.push(c);ti2++;sd2=0;tShow()};
-document.getElementById('mx').onclick=tcards}
+document.getElementById('mx').onclick=function(){tcards(true)}}
+var LS=null;try{LS=localStorage;LS.setItem('m187t','1')}catch(e){LS=null}
+var HIST=[];
+function sv(){if(!LS)return;try{var q=null;if(QZ){q={};for(var k in QZ)if(k!='ti')q[k]=QZ[k]}
+LS.setItem('m187',JSON.stringify({sec:sec,tv:tv,QZ:q,TC:TC,ti2:ti2,known:known,hist:HIST,pq:pq}))}catch(e){}}
+(function(){if(!LS)return;try{var d=JSON.parse(LS.getItem('m187')||'null');if(!d)return;sec=d.sec||sec;tv=d.tv||tv;QZ=d.QZ||undefined;TC=d.TC;ti2=d.ti2||0;known=d.known||0;HIST=d.hist||[];pq=d.pq||'';
+document.querySelectorAll('nav button').forEach(function(x){x.classList.toggle('on',x.dataset.s==sec)})}catch(e){}})();
+var _qs=qShow;qShow=function(){_qs();sv()};
+var _qr=qRes;qRes=function(){if(QZ&&!QZ.done){var p=0;QZ.list.forEach(function(q){if(q.ans!==null){if(q.o[q.ans].r)p++;else if(QZ.pen)p-=0.5}});if(p<0)p=0;
+HIST.unshift({d:new Date().toLocaleString('de-CH'),p:p,n:QZ.list.length,g:rnd(note(p,QZ.list.length))});HIST=HIST.slice(0,20);QZ.done=1}_qr();sv()};
+var _ts=tShow;tShow=function(){_ts();sv()};
+var _go=go;go=function(){_go();sv()};
+var _setup=qSetup;qSetup=function(){_setup();var box=document.createElement('div');var h='';
+if(QZ&&!QZ.done&&QZ.list&&QZ.list.length)h+='<div class="card"><h3 style="cursor:default">Laufender Test</h3><p>Frage '+(QZ.i+1)+' / '+QZ.list.length+' – gespeichert im Browser.</p><div class="row"><button class="btn pri" id="rs">Fortsetzen</button><button class="btn" id="dz">Verwerfen</button></div></div>';
+if(HIST.length)h+='<div class="card"><h3 style="cursor:default">Deine letzten Resultate</h3><table>'+HIST.map(function(x){return '<tr><td>'+esc(x.d)+'</td><td>'+x.p.toFixed(1)+' / '+x.n+'</td><td><b>Note '+x.g.toFixed(1)+'</b></td></tr>'}).join('')+'</table><div class="row"><button class="btn" id="ch">Verlauf löschen</button></div></div>';
+if(!LS)h+='<p class="muted">Speichern im Browser ist hier nicht verfügbar.</p>';
+box.innerHTML=h;app.insertBefore(box,app.firstChild);
+var rs=document.getElementById('rs');if(rs)rs.onclick=function(){if(QZ.end){if(QZ.end<Date.now())QZ.end=Date.now()+60000;tick()}qShow()};
+var dz=document.getElementById('dz');if(dz)dz.onclick=function(){QZ=undefined;sv();qSetup()};
+var ch=document.getElementById('ch');if(ch)ch.onclick=function(){HIST=[];sv();qSetup()}};
+var _tc=tcards;tcards=function(fresh){if(fresh!==true&&TC&&TC.length&&ti2<TC.length){tShow();return}_tc()};
+setTimeout(function(){var mx=document.getElementById('mx');},0);
+
 go();
 </script></body></html>
